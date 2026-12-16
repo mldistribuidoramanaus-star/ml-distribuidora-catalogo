@@ -215,6 +215,12 @@
     .modal{align-items:center}
     .modal-box{border-radius:20px; max-height:88vh}
   }
+
+.boleto-fields{margin:10px 0;padding:14px;border:1px solid var(--borda);border-radius:12px;background:#f8fafc}
+.boleto-fields h4{margin:0 0 6px;font-size:16px}
+.boleto-note{display:block;color:var(--texto-su);font-size:12px;line-height:1.45;margin:5px 0 12px}
+.boleto-consent{display:flex;align-items:flex-start;gap:9px;font-size:12px;line-height:1.45;margin:12px 0}
+.boleto-consent input{margin-top:2px;flex:0 0 auto}
 </style>
 </head>
 <body>
@@ -314,14 +320,49 @@
           <option value="Pix">Pix</option>
           <option value="À vista (dinheiro)">À vista (dinheiro)</option>
           <option value="Pagamento na entrega">Pagamento na entrega</option>
+          <option value="Solicitar boleto">Solicitar boleto (sujeito à análise)</option>
         </select>
+      </div>
+      <div id="boletoFields" class="boleto-fields" hidden>
+        <h4>Solicitação de boleto</h4>
+        <p class="boleto-note">O boleto não é emitido automaticamente. A ML Distribuidora analisará seu cadastro e entrará em contato. O envio da solicitação não garante aprovação.</p>
+        <div class="campo">
+          <label for="boletoTipoPessoa">Tipo de cadastro *</label>
+          <select id="boletoTipoPessoa"><option value="CPF">Pessoa física (CPF)</option><option value="CNPJ">Empresa (CNPJ)</option></select>
+        </div>
+        <div class="campo">
+          <label for="boletoDocumento">CPF ou CNPJ *</label>
+          <input id="boletoDocumento" inputmode="numeric" autocomplete="off" placeholder="Somente números ou com pontuação">
+        </div>
+        <div class="campo" id="boletoEmpresaCampo" hidden>
+          <label for="boletoEmpresa">Razão social / nome da empresa *</label>
+          <input id="boletoEmpresa" maxlength="150">
+        </div>
+        <div class="campo" id="boletoResponsavelCampo" hidden>
+          <label for="boletoResponsavel">Responsável pela compra *</label>
+          <input id="boletoResponsavel" maxlength="150">
+        </div>
+        <div class="campo">
+          <label for="boletoEmail">E-mail (opcional)</label>
+          <input id="boletoEmail" type="email" autocomplete="email" maxlength="150" placeholder="voce@exemplo.com">
+        </div>
+        <div class="campo">
+          <label for="boletoPrazo">Prazo desejado (opcional)</label>
+          <select id="boletoPrazo"><option value="">Não informar</option><option value="7 dias">7 dias</option><option value="14 dias">14 dias</option><option value="21 dias">21 dias</option><option value="28 dias">28 dias</option></select>
+        </div>
+        <label class="boleto-consent"><input type="checkbox" id="boletoConsentimento"> Autorizo a ML Distribuidora a utilizar os dados informados para analisar esta solicitação de crédito e entrar em contato sobre o pedido. *</label>
+        <div class="campo">
+          <label>Verificação de segurança *</label>
+          <div id="turnstileBoleto"></div>
+          <small class="boleto-note">Conclua a verificação para enviar sua solicitação.</small>
+        </div>
       </div>
       <div class="campo">
         <label for="cliObs">Observações (opcional)</label>
         <textarea id="cliObs" rows="2" placeholder="Ex.: chegar até as 18h, trocar por..."></textarea>
       </div>
     </form>
-    <p class="aviso-pagamento">Escolha Pix, pagamento à vista ou pagamento na entrega. O pedido será encaminhado ao vendedor pelo WhatsApp para conferência e confirmação.</p>
+    <p class="aviso-pagamento" id="avisoPagamento">Escolha Pix, pagamento à vista ou pagamento na entrega. O pedido será encaminhado ao vendedor pelo WhatsApp para conferência e confirmação.</p>
     <div class="total-checkout"><span>Total do pedido</span><strong id="checkoutTotal">R$ 0,00</strong></div>
     <div class="modal-actions">
       <button class="btn-whats" id="btnEnviarWhats">💬 Enviar pedido pelo WhatsApp</button>
@@ -342,6 +383,17 @@
   </div>
 </div>
 
+<!-- ==================== CONFIRMAÇÃO DE SOLICITAÇÃO DE BOLETO ==================== -->
+<div class="modal" id="modalBoletoSucesso" hidden>
+  <div class="fundo"></div>
+  <div class="modal-box sucesso-box">
+    <div class="icone">✅</div>
+    <h3>Solicitação recebida!</h3>
+    <p>Sua solicitação de boleto foi registrada para análise da ML Distribuidora. A equipe entrará em contato pelo WhatsApp informado. O envio não significa aprovação nem emissão automática do boleto.</p>
+    <button class="btn-principal" id="btnFecharBoletoSucesso">Continuar comprando</button>
+  </div>
+</div>
+
 <!-- ==================== RODAPÉ ==================== -->
 <footer>
   <details class="admin">
@@ -353,6 +405,11 @@
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+window.mlTurnstileReady = false;
+window.mlTurnstileLoaded = function(){ window.mlTurnstileReady = true; if (typeof window.renderBoletoTurnstile === "function") window.renderBoletoTurnstile(); };
+</script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=mlTurnstileLoaded&render=explicit" async defer></script>
 <script>
 /* =====================================================================
  *  CONFIGURAÇÃO — EDITE AQUI OS DADOS DA SUA LOJA
@@ -396,6 +453,21 @@ let PRODUTOS = [];;
 const SUPABASE_URL = "https://xfdnyanpnfvdcbygooza.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_mEBuwOT4dCqdvKlu6n2SMw_OtjGTnSD";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const BOLETO_FUNCTION_URL = "https://xfdnyanpnfvdcbygooza.supabase.co/functions/v1/receber-solicitacao-boleto";
+const TURNSTILE_SITE_KEY = "0x4AAAAAAGysZGcnXvH4YGBJ";
+let boletoTurnstileWidget = null;
+let boletoTurnstileToken = "";
+window.renderBoletoTurnstile = function(){
+  const host = document.getElementById("turnstileBoleto");
+  if (!host || document.getElementById("cliPagamento")?.value !== "Solicitar boleto" || !window.turnstile || boletoTurnstileWidget !== null) return;
+  boletoTurnstileWidget = window.turnstile.render(host, {
+    sitekey: TURNSTILE_SITE_KEY,
+    callback: token => { boletoTurnstileToken = token; },
+    "expired-callback": () => { boletoTurnstileToken = ""; },
+    "error-callback": () => { boletoTurnstileToken = ""; }
+  });
+};
+
 
 async function carregarProdutosDoBanco(){
   const grade = document.querySelector("#gradeProdutos");
@@ -634,6 +706,78 @@ $("#btnFinalizar").addEventListener("click", () => {
 $("#btnVoltarCarrinho").addEventListener("click", () => { $("#modalCheckout").hidden = true; abrirDrawer(); });
 $("#fundoCheckout").addEventListener("click", () => { $("#modalCheckout").hidden = true; abrirDrawer(); });
 
+const pagamentoSelect = $("#cliPagamento");
+function atualizarCamposBoleto(){
+  const isBoleto = pagamentoSelect.value === "Solicitar boleto";
+  $("#boletoFields").hidden = !isBoleto;
+  $("#btnEnviarWhats").textContent = isBoleto ? "📨 Enviar solicitação de boleto" : "💬 Enviar pedido pelo WhatsApp";
+  $("#avisoPagamento").textContent = isBoleto
+    ? "A solicitação será enviada com segurança para análise. Não enviaremos CPF/CNPJ pelo WhatsApp."
+    : "Escolha Pix, pagamento à vista ou pagamento na entrega. O pedido será encaminhado ao vendedor pelo WhatsApp para conferência e confirmação.";
+  if (isBoleto) {
+    const empresa = $("#boletoTipoPessoa").value === "CNPJ";
+    $("#boletoEmpresaCampo").hidden = !empresa;
+    $("#boletoResponsavelCampo").hidden = !empresa;
+    if (window.mlTurnstileReady) window.renderBoletoTurnstile();
+  }
+}
+pagamentoSelect.addEventListener("change", atualizarCamposBoleto);
+$("#boletoTipoPessoa").addEventListener("change", atualizarCamposBoleto);
+
+function montarPedidoBoleto(){
+  const itens = Object.entries(cart).map(([id, qtd]) => {
+    const p = produtoPorId(id);
+    if (!p) return null;
+    return { codigo: p.cod || null, produto: p.nome, quantidade: qtd, unidade: UNIDADES[p.unidade]?.rotulo || "unidade", preco_unitario: Number(p.preco), subtotal: Number(p.preco) * qtd };
+  }).filter(Boolean);
+  return { vendedor: vendedor.nome, entrega: $("#cliEntrega").value, observacoes: $("#cliObs").value.trim(), itens, total: totalCart() };
+}
+
+async function enviarSolicitacaoBoleto(){
+  const erro = $("#msgErro");
+  const nome = $("#cliNome").value.trim();
+  const tel = $("#cliTel").value.trim();
+  const tipo = $("#boletoTipoPessoa").value;
+  const documento = $("#boletoDocumento").value.trim();
+  const empresa = $("#boletoEmpresa").value.trim();
+  const responsavel = $("#boletoResponsavel").value.trim();
+  if (!nome || !tel) { erro.textContent = "Preencha seu nome e WhatsApp para contato."; erro.style.display = "block"; return; }
+  const docNumeros = documento.replace(/\D/g, "");
+  if ((tipo === "CPF" && docNumeros.length !== 11) || (tipo === "CNPJ" && docNumeros.length !== 14)) { erro.textContent = "Informe um CPF com 11 dígitos ou CNPJ com 14 dígitos."; erro.style.display = "block"; return; }
+  if (tipo === "CNPJ" && (!empresa || !responsavel)) { erro.textContent = "Preencha a razão social e o responsável pela compra."; erro.style.display = "block"; return; }
+  if (!( $("#boletoConsentimento").checked )) { erro.textContent = "É necessário autorizar o uso dos dados para análise da solicitação."; erro.style.display = "block"; return; }
+  if (!boletoTurnstileToken) { erro.textContent = "Conclua a verificação de segurança antes de enviar."; erro.style.display = "block"; if (window.turnstile && boletoTurnstileWidget !== null) window.turnstile.reset(boletoTurnstileWidget); return; }
+  erro.style.display = "none";
+  const botao = $("#btnEnviarWhats");
+  botao.disabled = true; botao.textContent = "Enviando solicitação...";
+  try {
+    const payload = {
+      tipo_pessoa: tipo, nome_completo: nome, cpf_cnpj: docNumeros,
+      nome_empresa: tipo === "CNPJ" ? empresa : null, responsavel: tipo === "CNPJ" ? responsavel : null,
+      whatsapp: tel, email: $("#boletoEmail").value.trim() || null,
+      endereco: $("#cliEndereco").value.trim() || null,
+      pedido: montarPedidoBoleto(), valor_pedido: Number(totalCart()),
+      prazo_solicitado: $("#boletoPrazo").value || null,
+      consentimento: true, turnstile_token: boletoTurnstileToken
+    };
+    const response = await fetch(BOLETO_FUNCTION_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.success) throw new Error(result.error || "Não foi possível enviar. Tente novamente.");
+    if (window.turnstile && boletoTurnstileWidget !== null) window.turnstile.reset(boletoTurnstileWidget);
+    boletoTurnstileToken = "";
+    $("#modalCheckout").hidden = true;
+    $("#modalBoletoSucesso").hidden = false;
+    cart = {}; salvarCart(); renderCarrinho(); renderProdutos();
+    $("#formCheckout").reset(); pagamentoSelect.value = "Pix"; atualizarCamposBoleto();
+  } catch (e) {
+    erro.textContent = e?.message || "Falha ao enviar a solicitação."; erro.style.display = "block";
+    if (window.turnstile && boletoTurnstileWidget !== null) window.turnstile.reset(boletoTurnstileWidget);
+    boletoTurnstileToken = "";
+  } finally {
+    botao.disabled = false; atualizarCamposBoleto();
+  }
+}
+
 function montarMensagem(){
   const nome = $("#cliNome").value.trim();
   const tel = $("#cliTel").value.trim();
@@ -670,6 +814,7 @@ function montarMensagem(){
 }
 
 $("#btnEnviarWhats").addEventListener("click", () => {
+  if ($("#cliPagamento").value === "Solicitar boleto") { enviarSolicitacaoBoleto(); return; }
   const erro = $("#msgErro");
   const nome = $("#cliNome").value.trim();
   const tel = $("#cliTel").value.trim();
@@ -692,6 +837,8 @@ $("#btnEnviarWhats").addEventListener("click", () => {
 });
 
 $("#btnFecharSucesso").addEventListener("click", () => { $("#modalSucesso").hidden = true; });
+$("#btnFecharBoletoSucesso").addEventListener("click", () => { $("#modalBoletoSucesso").hidden = true; });
+atualizarCamposBoleto();
 
 /* ---------- Links de cada vendedor (rodapé) ---------- */
 (function(){
