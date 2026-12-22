@@ -83,13 +83,35 @@
   .chip.ativo{background:var(--verde); color:#fff; border-color:var(--verde)}
 
   /* ==================== GRADE DE PRODUTOS ==================== */
-  main{max-width:680px; margin:0 auto; padding:4px 14px 20px}
-  .grade{display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px}
-  .card{
-    background:var(--card); border-radius:var(--raio); padding:14px; box-shadow:var(--sombra);
-    display:flex; gap:12px; border:1px solid transparent;
-  }
-  .card .thumb{
+
+main{
+  max-width:680px;
+  margin:0 auto;
+  padding:4px 14px 20px;
+}
+
+.grade{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(250px,1fr));
+  gap:12px;
+}
+
+.card{
+  background:var(--card);
+  border-radius:var(--raio);
+  padding:14px;
+  box-shadow:var(--sombra);
+  display:flex;
+  gap:12px;
+  border:1px solid transparent;
+}
+
+.card.no-carrinho{
+  border-color:var(--verde);
+}
+
+/* QUADRO DA IMAGEM */
+.card .thumb{
   position:relative;
   width:120px;
   height:120px;
@@ -98,9 +120,19 @@
   background:#ffffff;
   overflow:hidden;
   border:1px solid var(--borda);
-  }
-  .card .thumb .fb{width:100%; height:100%; display:flex; align-items:center; justify-content:center; font-size:30px}
-  .card .thumb img{
+}
+
+.card .thumb .fb{
+  width:100%;
+  height:100%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:30px;
+}
+
+/* IMAGEM DO PRODUTO */
+.card .thumb img{
   position:absolute;
   inset:0;
   width:100%;
@@ -108,38 +140,152 @@
   object-fit:contain;
   object-position:center;
   border-radius:10px;
-  padding:2px;
+  padding:0;
   box-sizing:border-box;
-  .linha-nome{display:flex; align-items:flex-start; gap:6px; justify-content:space-between}
-  .card h3{font-size:14.5px; font-weight:800; line-height:1.25}
-  .badge-unidade{
-    flex:0 0 auto; font-size:10.5px; font-weight:800; padding:3px 8px; border-radius:999px;
-    text-transform:uppercase; letter-spacing:.3px;
-  }
-  .badge-unidade.fardo{background:var(--amarelo-claro); color:#854d0e}
-  .badge-unidade.caixa{background:var(--azul-claro); color:#1e40af}
-  .badge-unidade.duzia{background:#ede9fe; color:#5b21b6}
-  .badge-unidade.unidade{background:#e0f2fe; color:#075985}
-  .card .desc{font-size:12px; color:var(--texto-su); margin-top:3px}
-  .card .meta{font-size:11.5px; color:var(--texto-su); margin-top:3px}
-  .preco{margin-top:6px; display:flex; align-items:baseline; gap:6px; flex-wrap:wrap}
-  .preco strong{font-size:17px; font-weight:900; color:var(--verde-escuro)}
-  .preco span{font-size:11.5px; color:var(--texto-su)}
-  .acoes{margin-top:9px; display:flex; align-items:center; justify-content:space-between; gap:10px}
-  .stepper{display:flex; align-items:center; gap:2px; background:var(--fundo); border-radius:11px; padding:3px}
-  .stepper button{
-    width:32px; height:32px; border-radius:9px; font-size:19px; font-weight:900; color:var(--verde-escuro);
-    display:flex; align-items:center; justify-content:center;
-  }
-  .stepper button:disabled{color:#c7d2c7; cursor:default}
-  .stepper .qtd{min-width:34px; text-align:center; font-weight:900; font-size:15px}
-  .btn-add{
-    background:var(--verde); color:#fff; font-weight:800; font-size:13px;
-    padding:9px 14px; border-radius:11px;
-  }
-  .btn-add:disabled{background:var(--borda); color:var(--texto-su)}
-  #vazio{text-align:center; color:var(--texto-su); padding:40px 0; font-size:14px}
-  /* ==================== BARRA FLUTUANTE DO CARRINHO ==================== */
+  transform:scale(1.8);
+}
+
+.card .corpo{
+  flex:1;
+  min-width:0;
+}
+
+.linha-nome{
+  display:flex;
+  align-items:flex-start;
+  gap:6px;
+  justify-content:space-between;
+}
+
+.card h3{
+  font-size:14.5px;
+  font-weight:800;
+  line-height:1.25;
+}
+
+.badge-unidade{
+  flex:0 0 auto;
+  font-size:10.5px;
+  font-weight:800;
+  padding:3px 8px;
+  border-radius:999px;
+  text-transform:uppercase;
+  letter-spacing:.3px;
+}
+
+.badge-unidade.fardo{
+  background:var(--amarelo-claro);
+  color:#854d0e;
+}
+
+.badge-unidade.caixa{
+  background:var(--azul-claro);
+  color:#1e40af;
+}
+
+.badge-unidade.duzia{
+  background:#ede9fe;
+  color:#5b21b6;
+}
+
+.badge-unidade.unidade{
+  background:#e0f2fe;
+  color:#075985;
+}
+
+.card .desc{
+  font-size:12px;
+  color:var(--texto-su);
+  margin-top:3px;
+}
+
+.card .meta{
+  font-size:11.5px;
+  color:var(--texto-su);
+  margin-top:3px;
+}
+
+.preco{
+  margin-top:6px;
+  display:flex;
+  align-items:baseline;
+  gap:6px;
+  flex-wrap:wrap;
+}
+
+.preco strong{
+  font-size:17px;
+  font-weight:900;
+  color:var(--verde-escuro);
+}
+
+.preco span{
+  font-size:11.5px;
+  color:var(--texto-su);
+}
+
+.acoes{
+  margin-top:9px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+}
+
+.stepper{
+  display:flex;
+  align-items:center;
+  gap:2px;
+  background:var(--fundo);
+  border-radius:11px;
+  padding:3px;
+}
+
+.stepper button{
+  width:32px;
+  height:32px;
+  border-radius:9px;
+  font-size:19px;
+  font-weight:900;
+  color:var(--verde-escuro);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+.stepper button:disabled{
+  color:#c7d2c7;
+  cursor:default;
+}
+
+.stepper .qtd{
+  min-width:34px;
+  text-align:center;
+  font-weight:900;
+  font-size:15px;
+}
+
+.btn-add{
+  background:var(--verde);
+  color:#fff;
+  font-weight:800;
+  font-size:13px;
+  padding:9px 14px;
+  border-radius:11px;
+}
+
+.btn-add:disabled{
+  background:var(--borda);
+  color:var(--texto-su);
+}
+
+#vazio{
+  text-align:center;
+  color:var(--texto-su);
+  padding:40px 0;
+  font-size:14px;
+}
+    /* ==================== BARRA FLUTUANTE DO CARRINHO ==================== */
   .barra-flutuante{
     position:fixed; left:0; right:0; bottom:0; z-index:45;
     background:var(--card); box-shadow:0 -4px 18px rgba(0,0,0,.12);
